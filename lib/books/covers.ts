@@ -1,7 +1,7 @@
 // Kapaklar ve iç sayfalar. Hepsi tuvale (canvas) kodla çizilir, hazır görsel kullanılmaz.
 import type { BookTexts } from "./texts";
 
-export const COLORS = ["#e2401f", "#2148c7", "#f3c11b"] as const;
+export const COLORS = ["#c4573a", "#3b3a8a", "#e9b44c"] as const;
 /** Kitapların en, boy ve kalınlıkları (sahne birimi). */
 export const SIZES = [[1.32, 1.9, 0.2], [1.24, 1.74, 0.15], [1.32, 1.86, 0.25]] as const;
 
@@ -18,7 +18,7 @@ let fonts = { display: "Georgia, serif", body: "Arial, sans-serif" };
 export async function loadFonts() {
   const css = getComputedStyle(document.documentElement);
   fonts = {
-    display: css.getPropertyValue("--font-besley") || fonts.display,
+    display: css.getPropertyValue("--font-caslon") || fonts.display,
     body: css.getPropertyValue("--font-schibsted") || fonts.body,
   };
   const all = [display(900, 40), display(500, 40), body(500, 40), body(700, 40)].map((f) => document.fonts.load(f, "abğışçöüİ"));
@@ -61,13 +61,13 @@ const spacing = (g: G, px: number) => {
   g.letterSpacing = `${px}px`;
 };
 
-export function drawCover(i: number, ratio: number, topic: string, text: BookTexts) {
+export function drawCover(i: number, ratio: number, text: BookTexts) {
   const W = 1024;
   const H = W * ratio;
   const [c, g] = canvas(W, H);
   g.fillStyle = COLORS[i];
   g.fillRect(0, 0, W, H);
-  [lessonCover, chatCover, essayCover][i](g, W, H, topic, text);
+  [lessonCover, chatCover, essayCover][i](g, W, H, text);
 
   // Kapağın menteşe izi
   const hinge = g.createLinearGradient(22, 0, 74, 0);
@@ -92,8 +92,8 @@ export function drawCover(i: number, ratio: number, topic: string, text: BookTex
   return c;
 }
 
-/** Beş slayt, öne doğru büyüyen basamaklar. Konu en öndeki slaytta yazar. */
-function lessonCover(g: G, W: number, H: number, topic: string, text: BookTexts) {
+/** Beş slayt, öne doğru büyüyen basamaklar. */
+function lessonCover(g: G, W: number, H: number, text: BookTexts) {
   g.fillStyle = "#fff";
   spacing(g, -7);
   g.font = display(900, 178);
@@ -116,26 +116,11 @@ function lessonCover(g: G, W: number, H: number, topic: string, text: BookTexts)
   arc(COLORS[0], 0, 7);
   arc(INK, -Math.PI / 2, Math.PI / 2);
 
-  if (!topic) {
-    [[0.36, 46], [0.3, 20], [0.33, 20], [0.22, 20]].forEach(([a, b], n) => g.fillRect(x + 56, y + 92 + n * 68 + (n ? 28 : 0), w * a, b));
-    return;
-  }
-  // Uzun konu slayta sığana kadar küçülür.
-  const width = w * 0.45;
-  const limit = h - 120;
-  let size = 72;
-  spacing(g, -2);
-  for (; size > 36; size -= 4) {
-    g.font = display(900, size);
-    const lines = split(g, topic, width);
-    if (lines.length * size * 1.05 <= limit && lines.every((l) => g.measureText(l).width <= width)) break;
-  }
-  let next = wrap(g, topic, x + 50, y + 62 + size, width, size * 1.05);
-  for (let n = 0; n < 2 && next < y + h - 50; n++, next += 46) g.fillRect(x + 54, next - size * 0.3, w * (n ? 0.22 : 0.32), 16);
+  [[0.36, 46], [0.3, 20], [0.33, 20], [0.22, 20]].forEach(([a, b], n) => g.fillRect(x + 56, y + 92 + n * 68 + (n ? 28 : 0), w * a, b));
 }
 
 /** Çizgili defterden çıkan soru işareti. */
-function chatCover(g: G, W: number, H: number, topic: string, text: BookTexts) {
+function chatCover(g: G, W: number, H: number, text: BookTexts) {
   const cx = 520;
   const cy = H * 0.3;
   const r = 212;
@@ -156,12 +141,11 @@ function chatCover(g: G, W: number, H: number, topic: string, text: BookTexts) {
   g.fillStyle = "#fff";
   spacing(g, -5);
   g.font = display(900, 142);
-  g.fillText(text.names[1], 84, H - (topic ? 150 : 92), W - 168);
-  if (topic) bottomTopic(g, topic, H - 66, W, "#ffc4b1");
+  g.fillText(text.names[1], 84, H - 92, W - 168);
 }
 
 /** Kırmızı kalemle okunmuş bir yazı. */
-function essayCover(g: G, W: number, H: number, topic: string, text: BookTexts) {
+function essayCover(g: G, W: number, H: number, text: BookTexts) {
   g.fillStyle = INK;
   spacing(g, -5);
   g.font = display(900, 146);
@@ -186,16 +170,6 @@ function essayCover(g: G, W: number, H: number, topic: string, text: BookTexts) 
   g.lineTo(690, top + 6 * step + 104);
   g.quadraticCurveTo(770, top + 6 * step - 70, 930, top + 6 * step - 190);
   g.stroke();
-  if (topic) bottomTopic(g, topic, H - 62, W, INK);
-}
-
-function bottomTopic(g: G, topic: string, y: number, W: number, color: string) {
-  spacing(g, 0);
-  g.fillStyle = color;
-  let size = 58;
-  do g.font = body(700, size);
-  while (g.measureText(topic).width > W - 184 && (size -= 2) > 32);
-  g.fillText(topic, 92, y, W - 184);
 }
 
 function squiggle(g: G, x: number, y: number, width: number, period: number, height: number) {
@@ -305,7 +279,7 @@ export function samplePages(t: BookTexts): [Draw, Draw][] {
         for (const goal of lesson.goalList) y = wrap(g, goal, MARGIN, y, 800, 58) + 18;
         heading(g, lesson.concepts, y + 74, 58);
         g.font = body(700, 44);
-        g.fillStyle = "#ac2a0f";
+        g.fillStyle = "#a3452a";
         g.fillText(lesson.conceptList, MARGIN, y + 152, 800);
         sampleNote(g, H, t.sample);
       },
@@ -387,7 +361,7 @@ function bubble(g: G, W: number, text: string, y: number, width: number, student
   g.font = body(700, 46);
   const height = split(g, text, width - 88).length * 60 + 60;
   const x = student ? W - MARGIN - width : MARGIN;
-  g.fillStyle = student ? COLORS[1] : "#dde4fa";
+  g.fillStyle = student ? COLORS[1] : "#e0dff3";
   g.beginPath();
   g.roundRect(x, y, width, height, 26);
   g.fill();

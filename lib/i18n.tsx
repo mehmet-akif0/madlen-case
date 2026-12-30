@@ -7,15 +7,13 @@ import type { ErrorCode } from "./errors";
 export type Lang = "tr" | "en";
 
 const tr = {
-  siteName: "Üç Cilt",
+  siteName: "Araçlar",
+  siteTitle: "Yapay Zekâ Araçları",
   switchLang: "Switch to English",
   aiNote: "Yapay zekâ hata yapabilir. Son karar öğretmenindir.",
   privacyNote: "Yazdıkların sunucumuzda saklanmaz. Metin, cevap üretmesi için yapay zekâ servisine gönderilir.",
   home: {
     skip: "Ders Hazırlığı kitabına geç",
-    topic: "Bugünkü konu",
-    topicPlaceholder: "Yaz, kapaklara basılsın",
-    yourTopic: (topic: string) => `Konun: ${topic}`,
     booksLabel: "Kitaplar",
     openLesson: "Ders hazırla",
     returnToLesson: "Derse dön",
@@ -271,15 +269,13 @@ const tr = {
 export type Dict = typeof tr;
 
 const en: Dict = {
-  siteName: "Üç Cilt",
+  siteName: "Tools",
+  siteTitle: "AI Tools",
   switchLang: "Türkçeye geç",
   aiNote: "AI can make mistakes. The teacher has the final say.",
   privacyNote: "What you type is not stored on our server. It is sent to an AI service to produce the answer.",
   home: {
     skip: "Go to the Lesson Prep book",
-    topic: "Today’s topic",
-    topicPlaceholder: "Type to print it on the covers",
-    yourTopic: (topic) => `Your topic: ${topic}`,
     booksLabel: "Books",
     openLesson: "Prepare a lesson",
     returnToLesson: "Return to the lesson",
@@ -578,5 +574,5 @@ export const useLang = () => useContext(Ctx);
 /** Tarayıcı sekmesindeki başlık. Dile bağlı olduğu için metadata yerine burada üretilir. */
 export function PageTitle({ page }: { page?: string }) {
   const { t } = useLang();
-  return <title>{page ? `${page} | ${t.siteName}` : t.siteName}</title>;
+  return <title>{page ? `${page} | ${t.siteTitle}` : t.siteTitle}</title>;
 }

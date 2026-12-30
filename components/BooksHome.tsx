@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { COLORS, SIZES, drawCover, loadFonts } from "@/lib/books/covers";
 import type { BooksScene, Live } from "@/lib/books/scene";
 import { BOOK_TEXTS } from "@/lib/books/texts";
@@ -16,8 +16,6 @@ const BOOKS = [
   { id: "chat", hash: "soru-defteri", inside: "defter", go: "openChat", back: "returnToChat" },
   { id: "essay", hash: "degerlendirme", inside: "kagit", go: "openEssay", back: "returnToEssay" },
 ] as const;
-/** Kapaklara sığan uzunluk. Kitabın içindeki konu alanı daha uzun metin de alır. */
-const TOPIC_MAX = 60;
 /** books.css'teki telefon düzeniyle aynı koşul: iki sayfa yerine tek sayfa. */
 const SINGLE_PAGE = "(max-width: 760px), (orientation: portrait)";
 
@@ -36,7 +34,6 @@ export function BooksHome() {
   const [open, setOpen] = useState(-1);
   const [hot, setHot] = useState(-1);
   const [mode, setMode] = useState<Mode>("loading");
-  const [topic, setTopic] = useState("");
   // Kitabın içi: inside yaklaşma başlayınca, arrived kamera sayfalara varınca doğru olur.
   const [inside, setInside] = useState(false);
   const [arrived, setArrived] = useState(false);
@@ -164,7 +161,7 @@ export function BooksHome() {
   }
 
   useEffect(() => {
-    // Sayfa yenilenince her şey baştan başlar: raf, boş konu, boş sayfalar.
+    // Sayfa yenilenince her şey baştan başlar: raf, boş sayfalar.
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     if (nav?.type === "reload" && !started) window.history.replaceState(null, "", location.pathname);
     started = true;
@@ -182,7 +179,7 @@ export function BooksHome() {
         if (e.key === "Escape" && !(e.target instanceof HTMLSelectElement)) goBack();
         return;
       }
-      if (open < 0 || e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
+      if (open < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") select(-1);
       if (e.key === "ArrowRight") select((open + 1) % 3);
       if (e.key === "ArrowLeft") select((open + 2) % 3);
@@ -228,7 +225,7 @@ export function BooksHome() {
       try {
         const { createBooksScene } = await loadScene();
         const made = await createBooksScene({
-          canvas, live: live.current, texts: BOOK_TEXTS[lang], topic: printedRef.current, signal: cancel.signal,
+          canvas, live: live.current, texts: BOOK_TEXTS[lang], signal: cancel.signal,
           onHover: hover, onSelect: select, onLost: goFlat,
           onArrive: () => live.current.inside && setArrived(true),
         });
@@ -250,23 +247,6 @@ export function BooksHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
 
-  // Konu kapaklara yazılır; her harfte değil, yazma kısa süre durunca.
-  const [printed, setPrinted] = useState("");
-  const printedRef = useRef("");
-  useEffect(() => {
-    const wait = setTimeout(() => {
-      printedRef.current = topic.trim();
-      setPrinted(printedRef.current);
-    }, 140);
-    return () => clearTimeout(wait);
-  }, [topic]);
-  useEffect(() => scene.current?.setTopic(printed), [printed]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    select(0);
-  }
-
   return (
     <div className="books" data-mode={mode} data-open={open < 0 ? undefined : open} data-inside={inside || undefined}>
       <PageTitle page={inside && open >= 0 ? BOOK_TEXTS[lang].names[open] : undefined} />
@@ -278,13 +258,6 @@ export function BooksHome() {
 
           <div className="books-top">
             {inside && <button type="button" className="books-back" onClick={goBack}>{t.home.back}</button>}
-            <form className="books-topic" onSubmit={submit}>
-              <label htmlFor="home-topic">{t.home.topic}</label>
-              <input
-                id="home-topic" value={topic} maxLength={TOPIC_MAX} placeholder={t.home.topicPlaceholder} autoComplete="off" enterKeyHint="go"
-                onChange={(e) => setTopic(e.target.value)}
-              />
-            </form>
             <p className="books-note">{t.aiNote}</p>
             <LangSwitch />
           </div>
@@ -297,7 +270,7 @@ export function BooksHome() {
                     type="button" ref={(el) => { buttons.current[i] = el; }} data-hot={hot === i} aria-current={open === i ? "true" : undefined}
                     onClick={() => select(i)} onPointerEnter={() => hover(i)} onPointerLeave={() => hover(-1)} onFocus={() => hover(i)} onBlur={() => hover(-1)}
                   >
-                    {mode === "flat" && <FlatCover index={i} topic={printed} />}
+                    {mode === "flat" && <FlatCover index={i} />}
                     <b>{BOOK_TEXTS[lang].names[i]}</b>
                     <small>{t.home[id].gives}</small>
                   </button>
@@ -313,7 +286,6 @@ export function BooksHome() {
             >
               <h2 id={`book-${id}`}>{BOOK_TEXTS[lang].names[i]}</h2>
               <p>{t.home[id].about}</p>
-              {topic.trim() && <p className="books-chosen">{t.home.yourTopic(topic.trim())}</p>}
               <button type="button" className="books-go" ref={(el) => { enterButtons.current[i] = el; }} onClick={() => enter(true)}>
                 {t.home[unfinished[i] ? back : go]}
               </button>
@@ -323,29 +295,29 @@ export function BooksHome() {
         </main>
       </div>
       <LessonBook
-        ref={(el) => { pages.current[0] = el; }} on={arrived && open === 0} topic={printed} from={lessonTopic} onReady={setHasLesson}
+        ref={(el) => { pages.current[0] = el; }} on={arrived && open === 0} from={lessonTopic} onReady={setHasLesson}
         onChat={(next) => { setChatTopic(next); jump(1, true); }}
       />
-      <ChatBook ref={(el) => { pages.current[1] = el; }} on={arrived && open === 1} topic={printed} from={chatTopic} onReady={setHasChat} />
+      <ChatBook ref={(el) => { pages.current[1] = el; }} on={arrived && open === 1} from={chatTopic} onReady={setHasChat} />
       <EssayBook
-        ref={(el) => { pages.current[2] = el; }} on={arrived && open === 2} topic={printed} onReady={setHasEssay}
+        ref={(el) => { pages.current[2] = el; }} on={arrived && open === 2} onReady={setHasEssay}
         onLesson={(next) => { setLessonTopic(next); jump(0, true); }}
       />
     </div>
   );
 }
 
-function FlatCover({ index, topic }: { index: number; topic: string }) {
+function FlatCover({ index }: { index: number }) {
   const { lang } = useLang();
   const host = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let active = true;
     loadFonts().then(() => {
-      if (active) host.current?.replaceChildren(drawCover(index, SIZES[index][1] / SIZES[index][0], topic, BOOK_TEXTS[lang]));
+      if (active) host.current?.replaceChildren(drawCover(index, SIZES[index][1] / SIZES[index][0], BOOK_TEXTS[lang]));
     });
     return () => {
       active = false;
     };
-  }, [index, topic, lang]);
+  }, [index, lang]);
   return <span className="books-flat" ref={host} aria-hidden="true" />;
 }

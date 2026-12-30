@@ -24,8 +24,6 @@ type Props = {
   ref: Ref<HTMLDivElement>;
   /** Kamera sayfalara vardı: içerik görünür ve kullanılabilir. */
   on: boolean;
-  /** Rafta yazılan konu */
-  topic: string;
   from: LessonTopic | null;
   onReady: (ready: boolean) => void;
   /** Hazır dersin konusuyla Soru Defteri'ni açar. */
@@ -37,7 +35,7 @@ type Props = {
  * Kitaptan çıkınca sayfadan kaldırılmaz, yalnızca gizlenir; bu yüzden geri dönünce her şey yerindedir.
  * Hiçbir yere kaydedilmez, sayfa yenilenince boş başlar.
  */
-export function LessonBook({ ref, on, topic, from, onReady, onChat }: Props) {
+export function LessonBook({ ref, on, from, onReady, onChat }: Props) {
   const { lang, t } = useLang();
   const l = t.lesson;
   const [form, setForm] = useState<Form>({ topic: "", unit: null, grade: "", subject: "", duration: 40 });
@@ -47,7 +45,6 @@ export function LessonBook({ ref, on, topic, from, onReady, onChat }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const lastTopic = useRef("");
   const lastFrom = useRef<LessonTopic | null>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const topicRef = useRef<HTMLInputElement>(null);
@@ -64,13 +61,12 @@ export function LessonBook({ ref, on, topic, from, onReady, onChat }: Props) {
   );
   const subject = subjects.find((s) => s.id === form.subject);
 
-  // İçeri girince: rafta yeni bir konu yazıldıysa forma geçer. Hazır ders ve diğer alanlar durur.
+  // İçeri girince: telafi dersi istendiyse forma geçer, yoksa ilk boş alana odaklanır.
   useEffect(() => {
     if (!on) return;
     if (from && from !== lastFrom.current) {
       // Telafi dersi: sayfa boşsa hemen hazırlanır. Hazır bir ders varsa silinmesin diye yalnızca form dolar.
       lastFrom.current = from;
-      lastTopic.current = topic;
       const values: Form = { ...form, topic: from.topic.slice(0, LIMITS.topic), grade: from.grade, subject: "", unit: null };
       setForm(values);
       setBrowsing(false);
@@ -78,13 +74,7 @@ export function LessonBook({ ref, on, topic, from, onReady, onChat }: Props) {
       else submitRef.current?.focus({ preventScroll: true });
       return;
     }
-    let next = form.topic;
-    if (topic && topic !== lastTopic.current) {
-      next = topic;
-      setForm((f) => (f.topic === topic ? f : { ...f, topic, unit: null }));
-    }
-    lastTopic.current = topic;
-    (form.grade && !next ? topicRef : gradeRef).current?.focus({ preventScroll: true });
+    (form.grade && !form.topic ? topicRef : gradeRef).current?.focus({ preventScroll: true });
     // Yalnızca giriş anında çalışır; formdaki her değişiklikte değil.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);

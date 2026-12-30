@@ -16,7 +16,6 @@ type Options = {
   canvas: HTMLCanvasElement;
   live: Live;
   texts: BookTexts;
-  topic: string;
   signal: AbortSignal;
   onHover: (i: number) => void;
   /** -1: açık kitabı kapat */
@@ -25,7 +24,7 @@ type Options = {
   /** Kamera sayfalara vardı, HTML sayfa artık üstüne gelebilir. */
   onArrive: () => void;
 };
-export type BooksScene = { setTopic: (topic: string) => void; redraw: () => void; stop: () => void };
+export type BooksScene = { redraw: () => void; stop: () => void };
 
 const SEGMENTS = 26;
 const FOV = 24;
@@ -36,7 +35,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 /** t'nin a ile b arasındaki kısmı, yumuşatılmış 0..1 */
 const part = (a: number, b: number, t: number) => ease(clamp((t - a) / (b - a)));
 
-export async function createBooksScene({ canvas, live, texts, topic, signal, onHover, onSelect, onLost, onArrive }: Options): Promise<BooksScene | null> {
+export async function createBooksScene({ canvas, live, texts, signal, onHover, onSelect, onLost, onArrive }: Options): Promise<BooksScene | null> {
   await loadFonts();
   if (signal.aborted) return null;
 
@@ -61,7 +60,7 @@ export async function createBooksScene({ canvas, live, texts, topic, signal, onH
   const blob = contactTexture();
   const books: Book[] = [];
   for (let i = 0; i < 3; i++) {
-    const book = createBook(i, texts, topic, cloth, blob, sharp);
+    const book = createBook(i, texts, cloth, blob, sharp);
     books.push(book);
     scene.add(book.group, book.contact);
     // Kitaplar arasında tarayıcıya nefes aldırır, sayfa donmaz.
@@ -267,13 +266,6 @@ export async function createBooksScene({ canvas, live, texts, topic, signal, onH
   return {
     redraw: stage.redraw,
     stop: stage.stop,
-    setTopic(next) {
-      books.forEach((b, i) => {
-        b.face.map?.dispose();
-        b.face.map = texture(drawCover(i, b.h / b.w, next, texts), sharp);
-      });
-      stage.redraw();
-    },
   };
 }
 
@@ -374,7 +366,7 @@ function createLeaf(w: number, h: number, frontMap: THREE.Texture, backMap: THRE
   return { group, turn, front: a.material, back: b.material };
 }
 
-function createBook(i: number, texts: BookTexts, topic: string, cloth: THREE.Texture, blob: THREE.Texture, sharp: number) {
+function createBook(i: number, texts: BookTexts, cloth: THREE.Texture, blob: THREE.Texture, sharp: number) {
   const [w, h, t] = SIZES[i];
   const group = new THREE.Group();
   const map = (c: HTMLCanvasElement) => texture(c, sharp);
@@ -459,11 +451,11 @@ function createBook(i: number, texts: BookTexts, topic: string, cloth: THREE.Tex
   cover.position.z = t / 2 - BOARD;
   const front = board();
   front.position.set(w / 2, 0, BOARD / 2);
-  const face = new THREE.MeshStandardMaterial({ map: map(drawCover(i, h / w, topic, texts)), roughness: 0.7, bumpMap: cloth, bumpScale: 1.3 });
+  const face = new THREE.MeshStandardMaterial({ map: map(drawCover(i, h / w, texts)), roughness: 0.7, bumpMap: cloth, bumpScale: 1.3 });
   const print = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.022, h - 0.022), face);
   print.position.set(w / 2, 0, BOARD + 0.0006);
   print.receiveShadow = true;
-  const lining = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.05, h - 0.05), new THREE.MeshStandardMaterial({ color: ["#15161a", "#ff8d6b", "#e2401f"][i], roughness: 0.9 }));
+  const lining = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.05, h - 0.05), new THREE.MeshStandardMaterial({ color: ["#15161a", "#ff8d6b", "#c4573a"][i], roughness: 0.9 }));
   lining.rotation.y = Math.PI;
   lining.position.set(w / 2, 0, -0.0006);
   cover.add(front, print, lining);
@@ -478,5 +470,5 @@ function createBook(i: number, texts: BookTexts, topic: string, cloth: THREE.Tex
   contact.rotation.set(-Math.PI / 2, 0, 0.42);
   contact.renderOrder = -1;
 
-  return { group, printPages, cover, face, spine, spineLabel, ribbon, leaves, target, contact, w, h, t, pageW: pw, pageH: ph, open: 0, lift: -2.6, speed: 0 };
+  return { group, printPages, cover, spine, spineLabel, ribbon, leaves, target, contact, w, h, t, pageW: pw, pageH: ph, open: 0, lift: -2.6, speed: 0 };
 }

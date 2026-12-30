@@ -21,8 +21,6 @@ type Props = {
   ref: Ref<HTMLDivElement>;
   /** Kamera sayfalara vardı: içerik görünür ve kullanılabilir. */
   on: boolean;
-  /** Rafta yazılan konu; yönerge boşsa oraya geçer. */
-  topic: string;
   onReady: (ready: boolean) => void;
   /** Bulunan eksikle Ders Hazırlığı'nı açar. */
   onLesson: (topic: LessonTopic) => void;
@@ -34,7 +32,7 @@ const totalOf = (r: Result) => CRITERIA.reduce((sum, c) => sum + r.scores[c].sco
  * Değerlendirme kitabının içi: sol sayfada öğrencinin kâğıdı, sağ sayfada öğretmenin notları.
  * Hiçbir yere kaydedilmez, sayfa yenilenince boş başlar.
  */
-export function EssayBook({ ref, on, topic, onReady, onLesson }: Props) {
+export function EssayBook({ ref, on, onReady, onLesson }: Props) {
   const { lang, t } = useLang();
   const e = t.essay;
   const [form, setForm] = useState<Form>({ text: "", task: "", grade: "" });
@@ -46,7 +44,6 @@ export function EssayBook({ ref, on, topic, onReady, onLesson }: Props) {
   const [editing, setEditing] = useState(true);
   const [active, setActive] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
-  const lastTopic = useRef("");
   const gradeRef = useRef<HTMLSelectElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const reportRef = useRef<HTMLElement>(null);
@@ -58,8 +55,6 @@ export function EssayBook({ ref, on, topic, onReady, onLesson }: Props) {
 
   useEffect(() => {
     if (!on) return;
-    if (topic && topic !== lastTopic.current) setForm((f) => (f.task ? f : { ...f, task: topic }));
-    lastTopic.current = topic;
     if (editing) (form.grade ? textRef : gradeRef).current?.focus({ preventScroll: true });
     else paperRef.current?.focus({ preventScroll: true });
     // Yalnızca giriş anında çalışır.

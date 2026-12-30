@@ -30,8 +30,6 @@ type Props = {
   ref: Ref<HTMLDivElement>;
   /** Kamera sayfalara vardı: içerik görünür ve kullanılabilir. */
   on: boolean;
-  /** Rafta yazılan konu; soru kutusuna yazılır. */
-  topic: string;
   /** Ders Hazırlığı'ndan gelen konu; sohbet doğrudan onunla açılır. */
   from: ChatTopic | null;
   onReady: (ready: boolean) => void;
@@ -43,7 +41,7 @@ const same = (a: ChatTopic, b: ChatTopic) => a.topic === b.topic && a.grade === 
  * Soru Defteri'nin içi: başlangıç (neye takıldın), çalışma (solda çizim, sağda sohbet) ve çalışma planı.
  * Kitaptan çıkınca yalnızca gizlenir, geri dönünce sohbet durur. Hiçbir yere kaydedilmez.
  */
-export function ChatBook({ ref, on, topic, from, onReady }: Props) {
+export function ChatBook({ ref, on, from, onReady }: Props) {
   const { lang, t } = useLang();
   const c = t.chat;
   const [grade, setGrade] = useState("");
@@ -63,7 +61,6 @@ export function ChatBook({ ref, on, topic, from, onReady }: Props) {
   const [spoken, setSpoken] = useState("");
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
-  const lastTopic = useRef("");
   const planAbort = useRef<AbortController | null>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLTextAreaElement>(null);
@@ -133,12 +130,9 @@ export function ChatBook({ ref, on, topic, from, onReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from]);
 
-  // İçeri girince: rafta yeni konu yazıldıysa soru kutusuna geçer.
+  // İçeri girince: sıradaki alana odaklanır.
   useEffect(() => {
     if (!on) return;
-    const shelfTopic = topic !== lastTopic.current ? topic : "";
-    lastTopic.current = topic;
-    if (shelfTopic && !chat) setQuestion(shelfTopic);
     if (view === "start") focusGrade();
     else if (view === "work") draftRef.current?.focus({ preventScroll: true });
     // Yalnızca giriş anında çalışır.
