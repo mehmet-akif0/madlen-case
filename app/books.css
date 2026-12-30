@@ -347,6 +347,9 @@
   .chat-pages[data-chatting] .page-left { flex: none; max-height: 52%; overflow-y: auto; padding-block: .4rem .8rem; }
   .chat-pages[data-chatting] .page-right { flex: 1; min-height: 0; }
   .chat-pages[data-chatting] .page-note { display: none; }
+  /* Yardım kartı gelince alıştırma çekilir: aranacak numaralar kaydırmadan görünmeli. */
+  .chat-pages[data-worried] .page-left > :not(.chat-about), .chat-pages[data-worried] .chat-about h2 { display: none; }
+  .chat-pages[data-worried] .chat-log [data-care] { font-size: min(var(--say), 1.2rem); line-height: 1.45; }
   .chat-log .chat-note { display: block; margin-bottom: .9rem; font-size: .9rem; }
   .ask { display: flex; flex-direction: column; }
   .ask .page-left { padding-bottom: 1rem; border: 0; }

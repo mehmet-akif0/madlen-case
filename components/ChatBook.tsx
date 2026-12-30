@@ -278,7 +278,7 @@ export function ChatBook({ ref, on, topic, from, onReady }: Props) {
   const left = CHAT_LIMITS.message - draft.length;
 
   return (
-    <div className="pages chat-pages" ref={ref} data-on={on} data-view={view} data-chatting={chatting || undefined} data-band={bandOf(chat && view !== "start" ? chat.grade : grade || "7")} inert={!on}>
+    <div className="pages chat-pages" ref={ref} data-on={on} data-view={view} data-chatting={chatting || undefined} data-worried={(chatting && worried) || undefined} data-band={bandOf(chat && view !== "start" ? chat.grade : grade || "7")} inert={!on}>
     <div className="pages-scroll">
       {view === "start" && (
         <form className="ask" onSubmit={start} noValidate>
