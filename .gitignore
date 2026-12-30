@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+npm-debug.log*
+
+# Gizli anahtarlar: asla GitHub'a gitmez
+.env
+.env.*
+!.env.example
+
+# Bu bilgisayarda kalan çalışma dosyaları: taslaklar, sosyal medya adımı, çalışma notları
+/taslak/
+/step5-sosyal-medya/
+/.claude/
+/CLAUDE.md
+/AGENTS.md

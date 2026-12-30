@@ -1,0 +1,15 @@
+// Bütün çizimleri public/cizim altına basar: node tools/cizim/bas.mjs [levha|nesne|dunya] [ad]
+import fs from 'node:fs'; import { edge } from './edge.mjs'; import { ART, THINGS, HOLDER_ART } from '../../lib/art.ts'; import * as A from './ayrintili.mjs'; import { LEVHA, SERIT } from './levhalar.mjs';
+const [kind, only] = process.argv.slice(2), out = new URL('../../public/cizim/', import.meta.url); fs.mkdirSync(out, { recursive: true });
+const b = await edge(); await b.js(fs.readFileSync(new URL('./motor.js', import.meta.url), 'utf8') + `;globalThis.out=async(c,q)=>{const u=new Uint8Array(await(await c.convertToBlob({type:'image/webp',quality:q})).arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}`);
+const save = async (name, code, q = 0.86) => fs.writeFileSync(new URL(name + '.webp', out), Buffer.from(await b.js(`(async()=>out(${code},${q}))()`), 'base64'));
+if (kind === 'levha') for (const [n, l] of Object.entries(LEVHA)) { if (only && n !== only) continue; const o = '{w:720,h:380,size:1440,seed:5,warp:1.1,scale:.22}';
+  await save('levha-' + n, l.base ? `(()=>{const c=print(${JSON.stringify(l.base)},${o}),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);for(const [n,x,y,r] of ${JSON.stringify(l.planets)}){const p=planet(n,r*2);g.drawImage(p,x*2-p.width/2,y*2-p.height/2)}return c})()` : `print(${JSON.stringify(l)},${o})`); }
+if (kind === 'serit') for (const [n, s] of Object.entries(SERIT)) await save('serit-' + n, `print(${JSON.stringify(s.l)},{w:${s.w},h:${s.h},size:${s.w * 2},seed:8,warp:1.1,scale:.22})`);
+if (kind === 'nesne') { const fine = { tadpole: A.tadpole, butterfly: A.butterfly, caterpillar: A.caterpillar, chrysalis: A.chrysalis }; let i = 0;
+  for (const n of Object.keys(ART).filter((n) => !only || n === only)) for (const t of n in THINGS ? ['b', 'r'] : ['b']) { i++; await save(`${n}-${t}`, fine[n] ? `print(${JSON.stringify(fine[n])},{w:100,h:100,size:288,seed:9,warp:.5,scale:.5})` : `print(${JSON.stringify(ART[n].map(([c, d, w]) => [c === 'A' ? THINGS[n][t][0] : c === 'a' ? THINGS[n][t][1] : c, d, w]))},{size:288,seed:${i}})`); }
+  await save('eggs-b', `print(${JSON.stringify(A.eggs)},{w:100,h:100,size:288,seed:9,warp:.5,scale:.5})`);
+  for (const [n, l] of Object.entries(HOLDER_ART)) await save('kap-' + n, `print(${JSON.stringify(l)},{w:100,h:100,size:420,seed:4,warp:.7,scale:.5})`); }
+if (kind === 'dunya') { const { WORLDS, PALETTES, INK, motifSvg } = await import('../../lib/slides/worlds.ts'); for (const w of WORLDS) for (const f of [0, 1]) { const c = PALETTES[w]; await save(`dunya-${w}-${f ? 'dolu' : 'acik'}`, `await printSvg(${JSON.stringify(motifSvg(w, !!f))},${JSON.stringify([...new Set([c.main, c.soft, c.alt, c.pop, c.bg, INK])])},760,{seed:6,warp:.4,scale:.8})`); } }
+if (kind === 'gezegen') for (const [n, f] of [['Merkür', 'merkur'], ['Venüs', 'venus'], ['Dünya', 'dunya'], ['Mars', 'mars'], ['Jüpiter', 'jupiter'], ['Satürn', 'saturn'], ['Uranüs', 'uranus'], ['Neptün', 'neptun']]) await save('gezegen-' + f, `planet('${n}',150)`);
+await b.close(); process.exit(0);
