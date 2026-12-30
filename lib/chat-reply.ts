@@ -37,7 +37,8 @@ function readHeader(line: string, before: Board, grade: string, asked: string): 
     const own = ["open", "hint"].includes(kind) && !before.question && (!before.topic || guessPicture(asked, grade)) ? asked : "";
     const said = String(h.question || own).trim().slice(0, CHAT_LIMITS.question);
     const working = !!before.question && !before.solved;
-    const topic = String(h.topic || before.topic || "").trim().slice(0, LIMITS.topic);
+    // Yardım kartı dersin konusunu değiştirmez; öğrencinin derdi sayfanın başlığında yazmaz.
+    const topic = String((kind !== "care" && h.topic) || before.topic || "").trim().slice(0, LIMITS.topic);
     let board: Board = { ...before, topic };
 
     // Açık bir soru yokken gelen ipucu, yeni bir sorunun açılışıdır.
@@ -110,7 +111,8 @@ export async function* reply(req: ChatRequest, outcomes: string[], signal: Abort
   const asked = req.turns[req.turns.length - 1].text;
 
   let retry: "" | "leak" | "format" | "check" = "";
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  // Model etiket satırını ara sıra unutur; yalnızca o zaman üçüncü kez istenir. Cevap sızarsa iki deneme yeter.
+  for (let attempt = 1; attempt <= 3; attempt++) {
     let raw = "";
     let header: Header | null = null;
     let text = "";
@@ -184,7 +186,7 @@ export async function* reply(req: ChatRequest, outcomes: string[], signal: Abort
     retry = leaked ? "leak" : "format";
     // Yalnızca ne olduğu yazılır, metin asla.
     console.error(`[chat] ${leaked ? "cevap sizmasi" : "etiketsiz cevap"}, deneme ${attempt}`);
-    if (attempt === 2 && header && leaked) {
+    if (attempt >= 2 && header && leaked) {
       yield { type: "start", kind: header.kind, board: header.board };
       yield { type: "text", text: LAST_RESORT[req.lang] };
       yield { type: "done" };

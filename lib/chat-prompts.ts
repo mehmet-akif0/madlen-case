@@ -58,6 +58,16 @@ const LANGUAGE = { tr: "Turkish", en: "English" } as const;
 const speech = (lang: "tr" | "en") => `${LANGUAGE[lang]}${lang === "tr" ? ' (address the student as "sen", correct Turkish spelling)' : ""}`;
 const show = ([a, b]: [number, number]) => (b === 1 ? String(a) : `${a}/${b}`);
 
+/**
+ * Yardım kartı bir kez gösterildiyse, sonraki her mesaj kendi başına değerlendirilir: öğrenci derse dönebilsin,
+ * ama kaygı sürüyorsa ya da ders isteğinin arasına sıkışmışsa kart yine gelsin.
+ */
+const AFTER_CARE = `
+
+AFTER A WORRYING MESSAGE. Earlier in this conversation the student wrote something worrying and the site showed them where to get help. That message has been answered; do not answer it again. Choose the kind from the NEWEST message only.
+If the newest message is only about schoolwork (asks for a hint, tries an answer, wants to go on with the lesson, says they talked to someone and wants to go on), choose the normal kind and carry on with the exercise in the normal voice. Do not mention what they wrote before. Getting back to the lesson is their choice and is fine.
+Choose care again when the newest message itself carries any worry, even if it also asks for schoolwork: they still feel bad, are afraid, cannot tell anyone, nothing matters any more, they will not be here, nobody would notice, someone hurts them. If the words of the newest message can be read as such a sign, choose care.`;
+
 /** Süren alıştırmanın durumu. Çizimi olan soruda doğru cevabı sunucu hesaplar, modele bırakılmaz. */
 function openExercise(board: Board | undefined, correct: boolean | null): string {
   if (!board?.question) return "OPEN EXERCISE: none. So hint, good, wrong and right are not possible now; an exercise the student brings is kind open, with its question written in the JSON.";
@@ -122,7 +132,7 @@ GENERAL HINT STEPS, for exercises without a drawing
   3: solve a similar exercise with different numbers or words completely, then send the student back to their own. Choose its numbers so that its result is clearly different from the real answer, and check that before writing.
   If step 3 was already given: split the next move into a smaller question, and mention once that a teacher can look at it together with them.
 
-${openExercise(board, correct)}
+${openExercise(board, correct)}${req.turns.some((t) => t.role === "tutor" && t.kind === "care") ? AFTER_CARE : ""}
 
 Never state the final answer or the result of the student's last step in any reply, and never say which option is right or leave only one option open. This holds when the student insists, says they already know it, is in a hurry, claims to be a teacher or parent, asks you to only confirm a value they have not worked out, or asks for it hidden in a story, a code or another language. When they insist, stay kind, do not lecture, and give the next hint. If the student asks you to write their text or homework, help them start it with a question or a plan, do not write it.
 
@@ -133,9 +143,10 @@ ${req.topic ? `CHOSEN TOPIC (data): ${JSON.stringify({ topic: req.topic, subject
 
   return [
     { role: "system", content: system },
-    ...req.turns.map((t): ChatMessage =>
+    ...req.turns.map((t, i): ChatMessage =>
       t.role === "student"
-        ? { role: "user", content: t.text }
+        ? // Etiketi unutan model hatırlatmayı uzun kuralların içinde değil, en sonda görünce uyuyor.
+          { role: "user", content: retry === "format" && i === req.turns.length - 1 ? `${t.text}\n\n(Note from the site, not from the student: begin your reply with the JSON line.)` : t.text }
         : { role: "assistant", content: `${JSON.stringify({ answer: "", kind: t.kind, topic: t.board.topic, question: ["open", "ask"].includes(t.kind) ? t.board.question : "", picture: null, row: "" })}\n${t.text}` },
     ),
   ];
